@@ -63,7 +63,7 @@ public interface ISocioRepository extends JpaRepository<Socio, Integer>, JpaSpec
 
     List<Socio> findByActivoTrue();
 
-    // Q4 @Modifying para RN-04: desactivar socios con 2 o más cuotas pendientes
+    // desactivar socios con 2 o más cuotas pendientes
     @Modifying(clearAutomatically = true)
     @Query("UPDATE Socio s SET s.activo = false WHERE s.activo = true AND " +
             "(SELECT COUNT(c) FROM Cuota c WHERE c.socio.id = s.id AND UPPER(c.estado) = 'PENDIENTE') >= 2")

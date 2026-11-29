@@ -32,7 +32,6 @@ public class AutenticacionService {
     private final ISocioRepository socioRepository;
     private final IPlanRepository planRepository;
 
-    // El volcado muestra el valor 3 en usuarios de prueba; contrastar el nombre en la tabla de roles.
     private static final int ROL_SOCIO = 3;
 
     @Transactional

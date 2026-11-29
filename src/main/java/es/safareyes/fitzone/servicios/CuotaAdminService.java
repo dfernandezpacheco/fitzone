@@ -29,7 +29,7 @@ public class CuotaAdminService {
         return cuotaRepository.listarCuotasAdmin(pageable);
     }
 
-    // Endpoint 7: Generación mensual de cuotas (RN-03, RN-04)
+    // Endpoint 7: Generación mensual de cuotas
     @Transactional
     public GeneracionCuotasResponseDto generarCuotasMensuales(Integer mes, Integer anio) {
         int desactivados = socioRepository.desactivarSociosMorosos();

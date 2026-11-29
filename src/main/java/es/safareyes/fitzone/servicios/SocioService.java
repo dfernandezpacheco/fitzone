@@ -39,6 +39,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SocioService {
 
+    // codifgo comentado para entenderlo mejor y explicarlo mejor
+
     private final ISocioRepository socioRepository;
     private final IPlanRepository planRepository;
     private final SocioMapper socioMapper;

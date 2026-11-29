@@ -65,18 +65,18 @@ public interface ICuotaRepository extends JpaRepository<Cuota, Integer> {
 
     long countByAnioAndEstadoIgnoreCase(Integer anio, String estado);
 
-    // Comprueba si el socio tiene pagada la cuota del mes/año (para el torno RN-05)
+    // Comprueba si el socio tiene pagada la cuota del mes y año
     @Query("SELECT COUNT(c) > 0 FROM Cuota c WHERE c.socio.id = :socioId " +
             "AND c.mes = :mes AND c.anio = :anio AND UPPER(c.estado) IN ('PAGADO', 'PAGADA')")
     boolean tieneCuotaPagada(@Param("socioId") Integer socioId, @Param("mes") Integer mes, @Param("anio") Integer anio);
 
-    // Evita generar cuotas duplicadas (RN-03)
+    // Evita generar cuotas duplicadas
     boolean existsBySocioIdAndMesAndAnio(Integer socioId, Integer mes, Integer anio);
 
     // Endpoint 9: Historial paginado de cuotas de un socio
     Page<Cuota> findBySocioIdOrderByAnioDescMesDesc(Integer socioId, Pageable pageable);
 
-    // Endpoint 10: Morosos de un mes (Q2 JPQL con JOIN)
+    // Endpoint 10: Morosos de un mes
     @Query("SELECT c FROM Cuota c JOIN FETCH c.socio s LEFT JOIN FETCH s.plan " +
             "WHERE c.mes = :mes AND c.anio = :anio AND UPPER(c.estado) = 'PENDIENTE'")
     List<Cuota> findPendientesByMesAndAnio(@Param("mes") Integer mes, @Param("anio") Integer anio);

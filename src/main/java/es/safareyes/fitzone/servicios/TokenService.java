@@ -22,27 +22,14 @@ public class TokenService {
 
         Instant ahora = Instant.now();
 
-        // Información que guardaremos dentro del token
         JwtClaimsSet claims = JwtClaimsSet.builder()
-
                 .issuer("fitzone")
-
-                // Identificador del usuario
                 .subject(usuario.getUsuario())
-
-                // ID del usuario
                 .claim("id", usuario.getId())
-
-                // Rol del usuario
                 .claim("rol", usuario.getRol())
-
                 .issuedAt(ahora)
-
-                // El token caducará en una hora
                 .expiresAt(ahora.plus(1, ChronoUnit.HOURS))
-
                 .build();
-
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256)
                 .build();
 

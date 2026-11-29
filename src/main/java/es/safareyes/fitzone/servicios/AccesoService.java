@@ -30,7 +30,6 @@ public class AccesoService {
 
     @Transactional
     public AccesoResponseDto registrarEntrada(String dni) {
-        // RN-06: Un DNI inexistente devuelve 404 y no se registra
         Socio socio = socioRepository.findByDni(dni.trim().toUpperCase())
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe ningún socio con DNI " + dni));
 
@@ -40,7 +39,6 @@ public class AccesoService {
         Integer codigoMotivo = null;
         String textoMotivo = null;
 
-        // Reglas RN-05
         if (!Boolean.TRUE.equals(socio.getActivo())) {
             codigoMotivo = 1;
             textoMotivo = "INACTIVO";
@@ -90,7 +88,6 @@ public class AccesoService {
 
         LocalDateTime inicioDia = LocalDate.now().atStartOfDay();
 
-        // RN-07: Una salida sin entrada abierta devuelve 422
         Acceso accesoAbierto = accesoRepository.buscarEntradaAbiertaHoy(socio.getId(), inicioDia)
                 .orElseThrow(() -> new ReglaNegocioException("El socio no tiene ninguna entrada abierta hoy"));
 

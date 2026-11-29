@@ -24,7 +24,7 @@ public class ActividadController {
     private final RecepcionTurnosService recepcionTurnosService;
     private final SocioService socioService;
 
-    // Endpoint 14: GET /actividades?fecha= (Actividades del día con plazas libres - Público)
+    // Endpoint 14: GET /actividades?fecha=
     @GetMapping
     public ResponseEntity<List<TurnoRecepcionDto>> listarActividadesPorFecha(
             @RequestParam(required = false)
@@ -33,9 +33,8 @@ public class ActividadController {
         return ResponseEntity.ok(recepcionTurnosService.listarTurnos(fechaConsulta));
     }
 
-    // Endpoint 15: POST /actividades/{id}/reservas (Reservar plaza - RN-08)
+    // Endpoint 15: POST /actividades/{id}/reservas
     @PostMapping("/{id}/reservas")
-    @PreAuthorize("hasRole('SOCIO')")
     public ResponseEntity<ReservaSocioDto> reservarPlaza(
             @PathVariable Integer id,
             @AuthenticationPrincipal Jwt jwt) {

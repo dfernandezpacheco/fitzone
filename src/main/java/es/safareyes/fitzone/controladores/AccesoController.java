@@ -17,23 +17,20 @@ public class AccesoController {
 
     private final AccesoService accesoService;
 
-    // Endpoint 11: POST /accesos/entrada (Torno de entrada - RN-05, RN-06)
+    // Endpoint 11: POST /accesos/entrada
     @PostMapping("/entrada")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCION')")
     public ResponseEntity<AccesoResponseDto> registrarEntrada(@Valid @RequestBody AccesoRequestDto dto) {
         return ResponseEntity.ok(accesoService.registrarEntrada(dto.dni()));
     }
 
-    // Endpoint 12: POST /accesos/salida (Torno de salida - RN-07)
+    // Endpoint 12: POST /accesos/salida
     @PostMapping("/salida")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCION')")
     public ResponseEntity<AccesoResponseDto> registrarSalida(@Valid @RequestBody AccesoRequestDto dto) {
         return ResponseEntity.ok(accesoService.registrarSalida(dto.dni()));
     }
 
-    // Endpoint 13: GET /accesos/aforo (Personas dentro y aforo máximo - RF-05)
+    // Endpoint 13: GET /accesos/aforo
     @GetMapping("/aforo")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCION')")
     public ResponseEntity<AforoResponseDto> consultarAforo() {
         return ResponseEntity.ok(accesoService.consultarAforo());
     }

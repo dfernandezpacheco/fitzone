@@ -18,9 +18,8 @@ public class AdminInformeController {
 
     private final InformeAdminService informeAdminService;
 
-    // Endpoint 16: GET /informes/ingresos?anio= (Ingresos por mes y plan)
+    // Endpoint 16: GET /informes/ingresos?anio=
     @GetMapping({"", "/ingresos"})
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<InformeAdminDto> obtenerInforme(
             @RequestParam(required = false) Integer anio) {
 

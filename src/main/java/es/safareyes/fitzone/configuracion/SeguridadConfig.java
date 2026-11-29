@@ -33,13 +33,11 @@ import java.util.List;
 @EnableWebSecurity
 public class SeguridadConfig {
 
-    // Codificador de contraseñas
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    // Generador de tokens JWT
     @Bean
     public JwtEncoder jwtEncoder(
             @Value("${app.jwt.secret}") String secret) {
@@ -70,11 +68,7 @@ public class SeguridadConfig {
 
         return http
 
-                // Desactivamos CSRF porque trabajamos con una API REST
-                // autenticada mediante tokens Bearer
                 .csrf(AbstractHttpConfigurer::disable)
-
-                // Configuramos CORS
                 .cors(Customizer.withDefaults())
 
                 // No utilizamos sesiones tradicionales
@@ -162,7 +156,7 @@ public class SeguridadConfig {
                 .build();
     }
 
-    // Configuración CORS para el frontend
+    // Configuración CORS
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
             @Value("${app.cors.allowed-origins:http://localhost:4200}")
