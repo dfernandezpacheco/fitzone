@@ -80,11 +80,13 @@ public class SeguridadConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
+                        // ZONA PERSONAL DEL SOCIO
                         .requestMatchers(
                                 "/socios/mi-perfil",
                                 "/socios/mi-perfil/**",
                                 "/socios/mi-resumen",
                                 "/socios/mis-reservas",
+                                "/socios/mis-reservas/**",
                                 "/socios/actividades-disponibles"
                         ).hasRole("SOCIO")
 
@@ -97,7 +99,6 @@ public class SeguridadConfig {
                                 "/api/v1/auth/registro"
                         ).permitAll()
 
-
                         // CONSULTA PÚBLICA DE PLANES
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -105,42 +106,30 @@ public class SeguridadConfig {
                                 "/api/v1/planes"
                         ).permitAll()
 
-
                         // PETICIONES OPTIONS
                         .requestMatchers(
                                 HttpMethod.OPTIONS,
                                 "/**"
                         ).permitAll()
 
-
-                        // ZONA PERSONAL DEL SOCIO
-                        .requestMatchers(
-                                "/socios/mi-perfil",
-                                "/socios/mi-perfil/**",
-                                "/socios/mi-resumen"
-                        ).hasRole("SOCIO")
-
-
                         // ADMINISTRACIÓN
                         .requestMatchers(
                                 "/admin/**"
                         ).hasRole("ADMIN")
-
 
                         // RECEPCIÓN
                         .requestMatchers(
                                 "/recepcion/**"
                         ).hasAnyRole("ADMIN", "RECEPCION")
 
-
                         // GESTIÓN DE SOCIOS
                         .requestMatchers(
                                 "/socios/**"
                         ).hasAnyRole("ADMIN", "RECEPCION")
 
-
                         // RESTO DE RUTAS AUTENTICADAS
                         .anyRequest().authenticated()
+
 
                 )
 

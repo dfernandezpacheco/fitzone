@@ -1,5 +1,6 @@
 package es.safareyes.fitzone.exception;
 
+import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -15,7 +16,7 @@ public class ApiExceptionHandler {
     ProblemDetail datosNoValidos(MethodArgumentNotValidException exception) {
         String mensaje = exception.getBindingResult().getFieldErrors().stream()
                 .findFirst()
-                .map(error -> error.getDefaultMessage())
+                .map(DefaultMessageSourceResolvable::getDefaultMessage)
                 .orElse("Revisa los datos enviados");
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, mensaje);
         problema.setTitle("Datos no válidos");
