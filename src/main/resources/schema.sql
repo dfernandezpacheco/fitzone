@@ -1,33 +1,76 @@
--- Ajustes para una base de datos ya poblada.
--- Sincronizan los contadores SERIAL con el último id real de cada tabla.
--- Así PostgreSQL no intenta reutilizar ids existentes al crear nuevos registros.
+CREATE SCHEMA IF NOT EXISTS fitzone;
 
-ALTER TABLE fitzone.socio
-    ALTER COLUMN matricula DROP NOT NULL;
+CREATE TABLE IF NOT EXISTS fitzone.usuario (
+    id SERIAL PRIMARY KEY,
+    usuario VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    rol INTEGER NOT NULL
+);
 
-ALTER TABLE fitzone.socio
-    ALTER COLUMN id_usuario DROP NOT NULL;
+CREATE TABLE IF NOT EXISTS fitzone.plan (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL UNIQUE,
+    precio_mesual DOUBLE PRECISION NOT NULL,
+    tipo SMALLINT NOT NULL
+);
 
-SELECT setval(pg_get_serial_sequence('fitzone.usuario', 'id'),
-              COALESCE((SELECT MAX(id) FROM fitzone.usuario), 0) + 1, false);
+CREATE TABLE IF NOT EXISTS fitzone.socio (
+    id SERIAL PRIMARY KEY,
+    dni VARCHAR(15) NOT NULL UNIQUE,
+    nombre VARCHAR(100) NOT NULL,
+    apellidos VARCHAR(150) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    telefono VARCHAR(30),
+    fecha_alta DATE NOT NULL,
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
+    matricula VARCHAR(15),
+    id_usuario INTEGER REFERENCES fitzone.usuario(id),
+    id_plan INTEGER REFERENCES fitzone.plan(id)
+);
 
-SELECT setval(pg_get_serial_sequence('fitzone.socio', 'id'),
-              COALESCE((SELECT MAX(id) FROM fitzone.socio), 0) + 1, false);
+CREATE TABLE IF NOT EXISTS fitzone.monitor (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    apellido VARCHAR(100) NOT NULL,
+    telefono INTEGER
+);
 
-SELECT setval(pg_get_serial_sequence('fitzone.plan', 'id'),
-              COALESCE((SELECT MAX(id) FROM fitzone.plan), 0) + 1, false);
+CREATE TABLE IF NOT EXISTS fitzone.actividad (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    hora TIME NOT NULL,
+    duracion TIME NOT NULL,
+    sala VARCHAR(80) NOT NULL,
+    aforo_maximo INTEGER NOT NULL,
+    dia TIMESTAMP NOT NULL,
+    id_monitor INTEGER REFERENCES fitzone.monitor(id)
+);
 
-SELECT setval(pg_get_serial_sequence('fitzone.actividad', 'id'),
-              COALESCE((SELECT MAX(id) FROM fitzone.actividad), 0) + 1, false);
+CREATE TABLE IF NOT EXISTS fitzone.reserva (
+    id SERIAL PRIMARY KEY,
+    fecha_reserva TIMESTAMP NOT NULL,
+    estado BOOLEAN NOT NULL DEFAULT TRUE,
+    id_socio INTEGER REFERENCES fitzone.socio(id),
+    id_actividad INTEGER REFERENCES fitzone.actividad(id),
+    asistio BOOLEAN
+);
 
-SELECT setval(pg_get_serial_sequence('fitzone.reserva', 'id'),
-              COALESCE((SELECT MAX(id) FROM fitzone.reserva), 0) + 1, false);
+CREATE TABLE IF NOT EXISTS fitzone.cuota (
+    id SERIAL PRIMARY KEY,
+    mes INTEGER NOT NULL,
+    anio INTEGER NOT NULL,
+    importe NUMERIC(10, 2) NOT NULL,
+    estado VARCHAR(20) NOT NULL,
+    fecha_pago TIMESTAMP,
+    id_socio INTEGER REFERENCES fitzone.socio(id)
+);
 
-SELECT setval(pg_get_serial_sequence('fitzone.cuota', 'id'),
-              COALESCE((SELECT MAX(id) FROM fitzone.cuota), 0) + 1, false);
-
-SELECT setval(pg_get_serial_sequence('fitzone.acceso', 'id'),
-              COALESCE((SELECT MAX(id) FROM fitzone.acceso), 0) + 1, false);
-
-SELECT setval(pg_get_serial_sequence('fitzone.monitor', 'id'),
-              COALESCE((SELECT MAX(id) FROM fitzone.monitor), 0) + 1, false);
+CREATE TABLE IF NOT EXISTS fitzone.acceso (
+    id SERIAL PRIMARY KEY,
+    fecha_hora_entrada TIMESTAMP NOT NULL,
+    hora_salida TIMESTAMP,
+    tipo_resultado VARCHAR(20) NOT NULL,
+    motivo_denegacion INTEGER,
+    "ticket parking" BOOLEAN,
+    id_socio INTEGER REFERENCES fitzone.socio(id)
+);
