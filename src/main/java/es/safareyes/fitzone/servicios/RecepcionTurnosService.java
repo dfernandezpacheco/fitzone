@@ -1,5 +1,8 @@
 package es.safareyes.fitzone.servicios;
 
+import es.safareyes.fitzone.conversores.ActividadMapper;
+import es.safareyes.fitzone.conversores.MonitorMapper;
+import es.safareyes.fitzone.conversores.ReservaMapper;
 import es.safareyes.fitzone.dto.request.CrearTurnoRecepcionDto;
 import es.safareyes.fitzone.dto.response.MonitorRecepcionDto;
 import es.safareyes.fitzone.dto.response.ReservaListadoRecepcionDto;
@@ -10,7 +13,6 @@ import es.safareyes.fitzone.exception.ReglaNegocioException;
 import es.safareyes.fitzone.modelos.Actividad;
 import es.safareyes.fitzone.modelos.Monitor;
 import es.safareyes.fitzone.modelos.Reserva;
-import es.safareyes.fitzone.modelos.Socio;
 import es.safareyes.fitzone.repositorios.IActividadRepository;
 import es.safareyes.fitzone.repositorios.IMonitorRepository;
 import es.safareyes.fitzone.repositorios.IReservaRepository;
@@ -30,19 +32,18 @@ public class RecepcionTurnosService {
     private final IActividadRepository actividadRepository;
     private final IMonitorRepository monitorRepository;
     private final IReservaRepository reservaRepository;
+    private final ActividadMapper actividadMapper;
+    private final MonitorMapper monitorMapper;
+    private final ReservaMapper reservaMapper;
 
     @Transactional(readOnly = true)
     public List<TurnoRecepcionDto> listarTurnos(LocalDate fecha) {
-        LocalDateTime inicio = fecha.atStartOfDay();
-        LocalDateTime fin = fecha.plusDays(1).atStartOfDay();
-        return actividadRepository.listarTurnosPorFecha(inicio, fin);
+        return actividadRepository.listarTurnosPorFecha(fecha.atStartOfDay(), fecha.plusDays(1).atStartOfDay());
     }
 
     @Transactional(readOnly = true)
     public List<MonitorRecepcionDto> listarMonitores() {
-        return monitorRepository.findAllByOrderByNombreAscApellidoAsc().stream()
-                .map(m -> new MonitorRecepcionDto(m.getId(), m.getNombre(), m.getApellido(), m.getTelefono()))
-                .toList();
+        return monitorMapper.toDtoList(monitorRepository.findAllByOrderByNombreAscApellidoAsc());
     }
 
     @Transactional
@@ -64,9 +65,8 @@ public class RecepcionTurnosService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("No se ha encontrado el monitor seleccionado."));
 
         String sala = dto.sala().trim();
-        LocalDateTime inicioDia = dto.fecha().atStartOfDay();
-        LocalDateTime finDia = dto.fecha().plusDays(1).atStartOfDay();
-        List<Actividad> actividadesDelDia = actividadRepository.findByDiaGreaterThanEqualAndDiaLessThan(inicioDia, finDia);
+        List<Actividad> actividadesDelDia = actividadRepository.findByDiaGreaterThanEqualAndDiaLessThan(
+                dto.fecha().atStartOfDay(), dto.fecha().plusDays(1).atStartOfDay());
 
         for (Actividad existente : actividadesDelDia) {
             int inicioExistente = existente.getDia().toLocalTime().toSecondOfDay();
@@ -82,29 +82,8 @@ public class RecepcionTurnosService {
             }
         }
 
-        Actividad actividad = new Actividad();
-        actividad.setNombre(dto.nombre().trim());
-        actividad.setDia(dto.fecha().atTime(dto.hora()));
-        actividad.setHora(dto.hora());
-        actividad.setDuracion(dto.duracion());
-        actividad.setSala(sala);
-        actividad.setAforoMaximo(dto.aforoMaximo());
-        actividad.setMonitor(monitor);
-
-        Actividad guardada = actividadRepository.save(actividad);
-
-        return new TurnoRecepcionDto(
-                guardada.getId(),
-                guardada.getNombre(),
-                guardada.getDia(),
-                guardada.getHora(),
-                guardada.getDuracion(),
-                guardada.getSala(),
-                guardada.getAforoMaximo(),
-                monitor.getId(),
-                monitor.getNombre() + " " + monitor.getApellido(),
-                0L
-        );
+        Actividad guardada = actividadRepository.save(actividadMapper.toEntity(dto, monitor));
+        return actividadMapper.toTurnoRecepcionDto(guardada, 0L);
     }
 
     @Transactional(readOnly = true)
@@ -120,21 +99,9 @@ public class RecepcionTurnosService {
         if (!actividadRepository.existsById(actividadId)) {
             throw new RecursoNoEncontradoException("No se ha encontrado la actividad.");
         }
-
-        return reservaRepository.findByActividad_IdAndEstadoTrueOrderByFechaReservaAsc(actividadId).stream()
-                .map(reserva -> {
-                    Socio socio = reserva.getSocio();
-                    return new ReservaRecepcionDto(
-                            reserva.getId(),
-                            socio.getId(),
-                            socio.getNombre(),
-                            socio.getApellidos(),
-                            reserva.getFechaReserva(),
-                            reserva.getEstado(),
-                            reserva.getAsistio()
-                    );
-                })
-                .toList();
+        return reservaMapper.toRecepcionDtoList(
+                reservaRepository.findByActividad_IdAndEstadoTrueOrderByFechaReservaAsc(actividadId)
+        );
     }
 
     @Transactional

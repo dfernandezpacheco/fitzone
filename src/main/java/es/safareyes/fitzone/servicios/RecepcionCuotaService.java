@@ -1,12 +1,11 @@
 package es.safareyes.fitzone.servicios;
 
+import es.safareyes.fitzone.conversores.CuotaMapper;
 import es.safareyes.fitzone.dto.response.CuotaAdminDto;
 import es.safareyes.fitzone.dto.response.ResumenCuotasRecepcionDto;
 import es.safareyes.fitzone.exception.RecursoNoEncontradoException;
 import es.safareyes.fitzone.exception.ReglaNegocioException;
 import es.safareyes.fitzone.modelos.Cuota;
-import es.safareyes.fitzone.modelos.Plan;
-import es.safareyes.fitzone.modelos.Socio;
 import es.safareyes.fitzone.repositorios.ICuotaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -21,6 +20,7 @@ import java.time.LocalDateTime;
 public class RecepcionCuotaService {
 
     private final ICuotaRepository cuotaRepository;
+    private final CuotaMapper cuotaMapper;
 
     @Transactional(readOnly = true)
     public Page<CuotaAdminDto> listarCuotas(Pageable pageable) {
@@ -55,25 +55,6 @@ public class RecepcionCuotaService {
 
         cuota.setEstado("PAGADO");
         cuota.setFechaPago(LocalDateTime.now());
-        return convertirDto(cuotaRepository.save(cuota));
-    }
-
-    private CuotaAdminDto convertirDto(Cuota cuota) {
-        Socio socio = cuota.getSocio();
-        Plan plan = socio != null ? socio.getPlan() : null;
-
-        return new CuotaAdminDto(
-                cuota.getId(),
-                cuota.getMes(),
-                cuota.getAnio(),
-                cuota.getImporte(),
-                cuota.getEstado(),
-                cuota.getFechaPago(),
-                socio != null ? socio.getId() : null,
-                socio != null ? socio.getNombre() : null,
-                socio != null ? socio.getApellidos() : null,
-                socio != null ? socio.getDni() : null,
-                plan != null ? plan.getNombre() : null
-        );
+        return cuotaMapper.toDto(cuotaRepository.save(cuota));
     }
 }

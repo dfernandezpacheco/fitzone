@@ -1,10 +1,11 @@
 package es.safareyes.fitzone.servicios;
 
+import es.safareyes.fitzone.conversores.CuotaMapper;
 import es.safareyes.fitzone.dto.response.CuotaAdminDto;
 import es.safareyes.fitzone.dto.response.GeneracionCuotasResponseDto;
 import es.safareyes.fitzone.exception.RecursoNoEncontradoException;
+import es.safareyes.fitzone.exception.ReglaNegocioException;
 import es.safareyes.fitzone.modelos.Cuota;
-import es.safareyes.fitzone.modelos.Plan;
 import es.safareyes.fitzone.modelos.Socio;
 import es.safareyes.fitzone.repositorios.ICuotaRepository;
 import es.safareyes.fitzone.repositorios.ISocioRepository;
@@ -23,17 +24,23 @@ public class CuotaAdminService {
 
     private final ICuotaRepository cuotaRepository;
     private final ISocioRepository socioRepository;
+    private final CuotaMapper cuotaMapper;
 
     @Transactional(readOnly = true)
     public Page<CuotaAdminDto> listarCuotas(Pageable pageable) {
         return cuotaRepository.listarCuotasAdmin(pageable);
     }
-
     // Endpoint 7: Generación mensual de cuotas
     @Transactional
     public GeneracionCuotasResponseDto generarCuotasMensuales(Integer mes, Integer anio) {
-        int desactivados = socioRepository.desactivarSociosMorosos();
+        if (mes == null || mes < 1 || mes > 12) {
+            throw new ReglaNegocioException("El mes debe estar comprendido entre 1 y 12.");
+        }
+        if (anio == null || anio < 2000 || anio > 2100) {
+            throw new ReglaNegocioException("El año indicado no es válido.");
+        }
 
+        int desactivados = socioRepository.desactivarSociosMorosos();
         List<Socio> activos = socioRepository.findByActivoTrue();
         int generadas = 0;
 
@@ -52,7 +59,6 @@ public class CuotaAdminService {
         }
         return new GeneracionCuotasResponseDto(mes, anio, generadas, desactivados);
     }
-
     // Endpoint 9: Historial paginado de cuotas de un socio
     @Transactional(readOnly = true)
     public Page<CuotaAdminDto> listarCuotasPorSocio(Integer socioId, Pageable pageable) {
@@ -60,33 +66,11 @@ public class CuotaAdminService {
             throw new RecursoNoEncontradoException("No existe el socio con id " + socioId);
         }
         return cuotaRepository.findBySocioIdOrderByAnioDescMesDesc(socioId, pageable)
-                .map(this::convertirDto);
+                .map(cuotaMapper::toDto);
     }
-
     // Endpoint 10: Socios morosos de un mes
     @Transactional(readOnly = true)
     public List<CuotaAdminDto> listarPendientes(Integer mes, Integer anio) {
-        return cuotaRepository.findPendientesByMesAndAnio(mes, anio).stream()
-                .map(this::convertirDto)
-                .toList();
-    }
-
-    private CuotaAdminDto convertirDto(Cuota cuota) {
-        Socio socio = cuota.getSocio();
-        Plan plan = socio != null ? socio.getPlan() : null;
-
-        return new CuotaAdminDto(
-                cuota.getId(),
-                cuota.getMes(),
-                cuota.getAnio(),
-                cuota.getImporte(),
-                cuota.getEstado(),
-                cuota.getFechaPago(),
-                socio != null ? socio.getId() : null,
-                socio != null ? socio.getNombre() : null,
-                socio != null ? socio.getApellidos() : null,
-                socio != null ? socio.getDni() : null,
-                plan != null ? plan.getNombre() : null
-        );
+        return cuotaMapper.toDtoList(cuotaRepository.findPendientesByMesAndAnio(mes, anio));
     }
 }

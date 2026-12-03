@@ -1,5 +1,6 @@
 package es.safareyes.fitzone.servicios;
 
+import es.safareyes.fitzone.conversores.AccesoMapper;
 import es.safareyes.fitzone.dto.response.AccesoResponseDto;
 import es.safareyes.fitzone.dto.response.AforoResponseDto;
 import es.safareyes.fitzone.exception.RecursoNoEncontradoException;
@@ -27,6 +28,7 @@ public class AccesoService {
     private final IAccesoRepository accesoRepository;
     private final ISocioRepository socioRepository;
     private final ICuotaRepository cuotaRepository;
+    private final AccesoMapper accesoMapper;
 
     @Transactional
     public AccesoResponseDto registrarEntrada(String dni) {
@@ -69,16 +71,7 @@ public class AccesoService {
         }
 
         Acceso guardado = accesoRepository.save(acceso);
-
-        return new AccesoResponseDto(
-                guardado.getId(),
-                socio.getDni(),
-                socio.getNombre() + " " + socio.getApellidos(),
-                guardado.getTipoResultado(),
-                guardado.getMotivoDenegacion(),
-                textoMotivo,
-                guardado.getFechaHoraEntrada()
-        );
+        return accesoMapper.toDto(guardado, textoMotivo, guardado.getFechaHoraEntrada());
     }
 
     @Transactional
@@ -86,24 +79,14 @@ public class AccesoService {
         Socio socio = socioRepository.findByDni(dni.trim().toUpperCase())
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe ningún socio con DNI " + dni));
 
-        LocalDateTime inicioDia = LocalDate.now().atStartOfDay();
-
-        Acceso accesoAbierto = accesoRepository.buscarEntradaAbiertaHoy(socio.getId(), inicioDia)
+        Acceso accesoAbierto = accesoRepository.buscarEntradaAbiertaHoy(socio.getId(), LocalDate.now().atStartOfDay())
                 .orElseThrow(() -> new ReglaNegocioException("El socio no tiene ninguna entrada abierta hoy"));
 
         accesoAbierto.setHoraSalida(LocalDateTime.now());
         Acceso actualizado = accesoRepository.save(accesoAbierto);
         log.info("Salida registrada para el socio {}", socio.getDni());
 
-        return new AccesoResponseDto(
-                actualizado.getId(),
-                socio.getDni(),
-                socio.getNombre() + " " + socio.getApellidos(),
-                actualizado.getTipoResultado(),
-                null,
-                null,
-                actualizado.getHoraSalida()
-        );
+        return accesoMapper.toDto(actualizado, null, actualizado.getHoraSalida());
     }
 
     @Transactional(readOnly = true)

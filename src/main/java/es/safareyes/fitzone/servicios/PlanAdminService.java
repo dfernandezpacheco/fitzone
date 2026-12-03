@@ -28,18 +28,10 @@ public class PlanAdminService {
     @Transactional
     public PlanResponseDto crearPlan(GuardarPlanDto dto) {
         validarDatos(dto);
-        String nombre = dto.nombre().trim();
-
-        if (planRepository.existsByNombreIgnoreCase(nombre)) {
+        if (planRepository.existsByNombreIgnoreCase(dto.nombre().trim())) {
             throw new ReglaNegocioException("Ya existe un plan con ese nombre");
         }
-
-        Plan plan = new Plan();
-        plan.setNombre(nombre);
-        plan.setPrecioMesual(dto.precioMensual());
-        plan.setTipo(dto.tipo());
-
-        return planMapper.toDto(planRepository.save(plan));
+        return planMapper.toDto(planRepository.save(planMapper.toEntity(dto)));
     }
 
     @Transactional
@@ -48,15 +40,11 @@ public class PlanAdminService {
         Plan plan = planRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No se ha encontrado el plan solicitado"));
 
-        String nombre = dto.nombre().trim();
-        if (planRepository.existsByNombreIgnoreCaseAndIdNot(nombre, id)) {
+        if (planRepository.existsByNombreIgnoreCaseAndIdNot(dto.nombre().trim(), id)) {
             throw new ReglaNegocioException("Ya existe otro plan con ese nombre");
         }
 
-        plan.setNombre(nombre);
-        plan.setPrecioMesual(dto.precioMensual());
-        plan.setTipo(dto.tipo());
-
+        planMapper.updateEntity(dto, plan);
         return planMapper.toDto(planRepository.save(plan));
     }
 

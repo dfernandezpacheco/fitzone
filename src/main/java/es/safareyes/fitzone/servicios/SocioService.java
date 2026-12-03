@@ -1,5 +1,7 @@
 package es.safareyes.fitzone.servicios;
 
+import es.safareyes.fitzone.conversores.ActividadMapper;
+import es.safareyes.fitzone.conversores.ReservaMapper;
 import es.safareyes.fitzone.conversores.SocioMapper;
 import es.safareyes.fitzone.dto.request.ActualizarSocioDto;
 import es.safareyes.fitzone.dto.request.CrearSocioDto;
@@ -26,18 +28,23 @@ public class SocioService {
 
     private final ISocioRepository socioRepository;
     private final IPlanRepository planRepository;
-    private final SocioMapper socioMapper;
     private final IReservaRepository reservaRepository;
     private final ICuotaRepository cuotaRepository;
     private final IActividadRepository actividadRepository;
+    private final SocioMapper socioMapper;
+    private final ReservaMapper reservaMapper;
+    private final ActividadMapper actividadMapper;
 
     @Transactional
     public SocioResponseDto crearSocio(CrearSocioDto dto) {
-        if (socioRepository.existsByDni(dto.dni())) {
-            throw new ReglaNegocioException("Ya existe un socio registrado con el DNI: " + dto.dni());
+        String dni = dto.dni().trim().toUpperCase();
+        String email = dto.email().trim().toLowerCase();
+
+        if (socioRepository.existsByDni(dni)) {
+            throw new ReglaNegocioException("Ya existe un socio registrado con el DNI: " + dni);
         }
-        if (socioRepository.existsByEmail(dto.email())) {
-            throw new ReglaNegocioException("Ya existe un socio registrado con el Email: " + dto.email());
+        if (socioRepository.existsByEmailIgnoreCase(email)) {
+            throw new ReglaNegocioException("Ya existe un socio registrado con el Email: " + email);
         }
 
         Plan plan = planRepository.findById(dto.planId())
@@ -63,15 +70,20 @@ public class SocioService {
     public SocioResponseDto actualizarSocio(Integer id, ActualizarSocioDto dto) {
         Socio socio = socioRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Socio no encontrado con ID: " + id));
+
+        String email = dto.email().trim().toLowerCase();
+        if (socioRepository.existsByEmailIgnoreCaseAndIdNot(email, id)) {
+            throw new ReglaNegocioException("Ya existe otro socio registrado con el email: " + email);
+        }
+
         Plan plan = planRepository.findById(dto.planId())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Plan no encontrado con ID: " + dto.planId()));
 
-        socio.setNombre(dto.nombre());
-        socio.setApellidos(dto.apellidos());
-        socio.setEmail(dto.email());
-        socio.setTelefono(dto.telefono());
-        socio.setMatricula(dto.matricula());
-        socio.setPlan(plan);
+        socioMapper.updateEntity(dto, plan, socio);
+
+        if (socio.getUsuario() != null) {
+            socio.getUsuario().setUsuario(email);
+        }
 
         return socioMapper.toDto(socioRepository.save(socio));
     }
@@ -86,22 +98,7 @@ public class SocioService {
 
     @Transactional(readOnly = true)
     public MiPerfilSocioDto obtenerMiPerfil(String nombreUsuario) {
-        Socio socio = buscarSocioPorUsuario(nombreUsuario);
-        Plan plan = socio.getPlan();
-
-        return new MiPerfilSocioDto(
-                socio.getId(),
-                socio.getNombre(),
-                socio.getApellidos(),
-                nombreUsuario,
-                socio.getEmail(),
-                socio.getTelefono(),
-                socio.getFechaAlta(),
-                socio.getActivo(),
-                plan != null ? plan.getId() : null,
-                plan != null ? plan.getNombre() : null,
-                plan != null ? plan.getPrecioMesual() : null
-        );
+        return socioMapper.toMiPerfilDto(buscarSocioPorUsuario(nombreUsuario));
     }
 
     @Transactional(readOnly = true)
@@ -128,7 +125,7 @@ public class SocioService {
                 .filter(r -> r.getActividad().getDia().isBefore(ahora))
                 .sorted(Comparator.comparing((Reserva r) -> r.getActividad().getDia()).reversed())
                 .limit(3)
-                .map(this::aActividadResumen)
+                .map(reservaMapper::toActividadResumenDto)
                 .toList();
 
         Optional<Cuota> cuota = cuotaRepository.findFirstBySocioIdAndMesAndAnioOrderByIdDesc(
@@ -142,7 +139,7 @@ public class SocioService {
                 clasesEsteMes,
                 futuras.size(),
                 estadoCuota,
-                futuras.isEmpty() ? null : aActividadResumen(futuras.get(0)),
+                futuras.isEmpty() ? null : reservaMapper.toActividadResumenDto(futuras.get(0)),
                 recientes
         );
     }
@@ -150,91 +147,44 @@ public class SocioService {
     @Transactional(readOnly = true)
     public List<ReservaSocioDto> obtenerMisReservas(String nombreUsuario) {
         Socio socio = buscarSocioPorUsuario(nombreUsuario);
-
-        return reservaRepository.findReservasBySocioId(socio.getId()).stream()
-                .map(reserva -> {
-                    Actividad actividad = reserva.getActividad();
-                    return new ReservaSocioDto(
-                            reserva.getId(),
-                            reserva.getEstado(),
-                            reserva.getFechaReserva(),
-                            actividad.getId(),
-                            actividad.getNombre(),
-                            actividad.getDia(),
-                            actividad.getHora(),
-                            actividad.getDuracion(),
-                            actividad.getSala(),
-                            formatearMonitor(actividad.getMonitor())
-                    );
-                })
-                .toList();
+        return reservaMapper.toSocioDtoList(reservaRepository.findReservasBySocioId(socio.getId()));
     }
 
     @Transactional
     public ReservaSocioDto reservarActividad(String nombreUsuario, Integer actividadId) {
         Socio socio = buscarSocioPorUsuario(nombreUsuario);
-
         if (!Boolean.TRUE.equals(socio.getActivo())) {
             throw new ReglaNegocioException("Tu cuenta de socio no está activa.");
         }
-
         Actividad actividad = actividadRepository.findById(actividadId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No se ha encontrado la actividad."));
 
         if (actividad.getDia() == null || !actividad.getDia().isAfter(LocalDateTime.now())) {
             throw new ReglaNegocioException("No puedes reservar una actividad que ya ha comenzado.");
         }
-
         if (reservaRepository.existsBySocio_IdAndActividad_IdAndEstadoTrue(socio.getId(), actividadId)) {
             throw new ReglaNegocioException("Ya tienes una reserva activa para esta actividad.");
         }
-
         long reservasConfirmadas = reservaRepository.countByActividad_IdAndEstadoTrue(actividadId);
         if (reservasConfirmadas >= actividad.getAforoMaximo()) {
             throw new ReglaNegocioException("No quedan plazas disponibles para esta actividad.");
         }
-
         Reserva reserva = new Reserva();
         reserva.setFechaReserva(LocalDateTime.now());
         reserva.setEstado(true);
         reserva.setSocio(socio);
         reserva.setActividad(actividad);
 
-        Reserva guardada = reservaRepository.save(reserva);
-
-        return new ReservaSocioDto(
-                guardada.getId(),
-                guardada.getEstado(),
-                guardada.getFechaReserva(),
-                actividad.getId(),
-                actividad.getNombre(),
-                actividad.getDia(),
-                actividad.getHora(),
-                actividad.getDuracion(),
-                actividad.getSala(),
-                formatearMonitor(actividad.getMonitor())
-        );
+        return reservaMapper.toSocioDto(reservaRepository.save(reserva));
     }
 
     @Transactional(readOnly = true)
     public List<ActividadDisponibleSocioDto> obtenerActividadesDisponibles() {
         return actividadRepository.findByDiaAfterOrderByDiaAsc(LocalDateTime.now()).stream()
-                .map(actividad -> {
-                    long reservasConfirmadas = reservaRepository.countByActividad_IdAndEstadoTrue(actividad.getId());
-                    long plazasDisponibles = actividad.getAforoMaximo() - reservasConfirmadas;
-
-                    return new ActividadDisponibleSocioDto(
-                            actividad.getId(),
-                            actividad.getNombre(),
-                            actividad.getDia(),
-                            actividad.getHora(),
-                            actividad.getDuracion(),
-                            actividad.getSala(),
-                            actividad.getAforoMaximo(),
-                            Math.max(0, plazasDisponibles),
-                            formatearMonitor(actividad.getMonitor())
-                    );
-                })
+                .map(actividad -> actividadMapper.toDisponibleSocioDto(
+                        actividad,
+                        reservaRepository.countByActividad_IdAndEstadoTrue(actividad.getId())
+                ))
                 .filter(a -> a.plazasDisponibles() > 0)
                 .toList();
     }
@@ -261,24 +211,6 @@ public class SocioService {
     private Socio buscarSocioPorUsuario(String nombreUsuario) {
         return socioRepository.findByNombreUsuario(nombreUsuario)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe un socio asociado a este usuario."));
-    }
-
-    private ActividadResumenDto aActividadResumen(Reserva reserva) {
-        Actividad actividad = reserva.getActividad();
-        return new ActividadResumenDto(
-                actividad.getNombre(),
-                actividad.getDia(),
-                actividad.getHora(),
-                actividad.getSala(),
-                formatearMonitor(actividad.getMonitor())
-        );
-    }
-
-    private String formatearMonitor(Monitor monitor) {
-        if (monitor == null) {
-            return null;
-        }
-        return monitor.getNombre() + (monitor.getApellido() == null ? "" : " " + monitor.getApellido());
     }
 
     private boolean esCuotaPagada(String estado) {
