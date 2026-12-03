@@ -25,47 +25,30 @@ public class RecepcionTurnosController {
 
     @GetMapping
     public ResponseEntity<List<TurnoRecepcionDto>> listarTurnos(
-            @RequestParam
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate fecha
-    ) {
-
-        return ResponseEntity.ok(
-                recepcionTurnosService.listarTurnos(fecha)
-        );
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
+        return ResponseEntity.ok(recepcionTurnosService.listarTurnos(fecha));
     }
+
     @GetMapping("/monitores")
     public ResponseEntity<List<MonitorRecepcionDto>> listarMonitores() {
-
-        return ResponseEntity.ok(
-                recepcionTurnosService.listarMonitores()
-        );
+        return ResponseEntity.ok(recepcionTurnosService.listarMonitores());
     }
-    @PostMapping
-    public ResponseEntity<TurnoRecepcionDto> crearTurno(
-            @Valid @RequestBody CrearTurnoRecepcionDto dto
-    ) {
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(recepcionTurnosService.crearTurno(dto));
+    @PostMapping
+    public ResponseEntity<TurnoRecepcionDto> crearTurno(@Valid @RequestBody CrearTurnoRecepcionDto dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(recepcionTurnosService.crearTurno(dto));
     }
 
     @GetMapping("/{actividadId}/reservas")
-    public ResponseEntity<List<ReservaRecepcionDto>> listarReservasActividad(
-            @PathVariable Integer actividadId
-    ) {
-        return ResponseEntity.ok(
-                recepcionTurnosService.listarReservasActividad(actividadId)
-        );
+    public ResponseEntity<List<ReservaRecepcionDto>> listarReservasActividad(@PathVariable Integer actividadId) {
+        return ResponseEntity.ok(recepcionTurnosService.listarReservasActividad(actividadId));
     }
 
     @PutMapping("/{actividadId}/reservas/{reservaId}/asistencia")
     public ResponseEntity<Void> actualizarAsistencia(
             @PathVariable Integer actividadId,
             @PathVariable Integer reservaId,
-            @Valid @RequestBody ActualizarAsistenciaDto dto
-    ) {
+            @Valid @RequestBody ActualizarAsistenciaDto dto) {
         recepcionTurnosService.actualizarAsistencia(actividadId, reservaId, dto.asistio());
         return ResponseEntity.noContent().build();
     }
@@ -74,7 +57,6 @@ public class RecepcionTurnosController {
     public ResponseEntity<Void> cancelarReserva(
             @PathVariable Integer actividadId,
             @PathVariable Integer reservaId) {
-
         recepcionTurnosService.cancelarReserva(actividadId, reservaId);
         return ResponseEntity.noContent().build();
     }

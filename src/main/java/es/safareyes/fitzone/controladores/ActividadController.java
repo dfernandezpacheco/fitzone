@@ -1,3 +1,4 @@
+// ActividadController.java
 package es.safareyes.fitzone.controladores;
 
 import es.safareyes.fitzone.dto.response.ReservaSocioDto;
@@ -8,7 +9,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -23,16 +23,13 @@ public class ActividadController {
 
     private final RecepcionTurnosService recepcionTurnosService;
     private final SocioService socioService;
-
     // Endpoint 14: GET /actividades?fecha=
     @GetMapping
     public ResponseEntity<List<TurnoRecepcionDto>> listarActividadesPorFecha(
-            @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
         LocalDate fechaConsulta = (fecha != null) ? fecha : LocalDate.now();
         return ResponseEntity.ok(recepcionTurnosService.listarTurnos(fechaConsulta));
     }
-
     // Endpoint 15: POST /actividades/{id}/reservas
     @PostMapping("/{id}/reservas")
     public ResponseEntity<ReservaSocioDto> reservarPlaza(
