@@ -16,10 +16,6 @@ import java.util.Optional;
 @Repository
 public interface IReservaRepository extends JpaRepository<Reserva, Integer> {
 
-    @Query("SELECT a FROM Actividad a " +
-            "WHERE (SELECT COUNT(r) FROM Reserva r WHERE r.actividad = a AND r.fechaReserva = :fecha) < a.aforoMaximo")
-    List<Actividad> findActividadesConPlazasPorFecha(@Param("fecha") LocalDate fecha);
-
     @Query("""
         SELECT r
         FROM Reserva r

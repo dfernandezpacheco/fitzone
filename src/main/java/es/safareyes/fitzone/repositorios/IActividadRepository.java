@@ -41,16 +41,6 @@ public interface IActividadRepository extends JpaRepository<Actividad, Integer> 
             @Param("fin") LocalDateTime fin
     );
 
-    boolean existsByDiaAndSalaIgnoreCase(
-            LocalDateTime dia,
-            String sala
-    );
-
-    boolean existsByDiaAndMonitor_Id(
-            LocalDateTime dia,
-            Integer monitorId
-    );
-
     List<Actividad> findByDiaGreaterThanEqualAndDiaLessThan(
             LocalDateTime inicio,
             LocalDateTime fin

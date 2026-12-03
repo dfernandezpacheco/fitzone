@@ -68,4 +68,6 @@ public interface ISocioRepository extends JpaRepository<Socio, Integer>, JpaSpec
     @Query("UPDATE Socio s SET s.activo = false WHERE s.activo = true AND " +
             "(SELECT COUNT(c) FROM Cuota c WHERE c.socio.id = s.id AND UPPER(c.estado) = 'PENDIENTE') >= 2")
     int desactivarSociosMorosos();
+
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, Integer id);
 }
