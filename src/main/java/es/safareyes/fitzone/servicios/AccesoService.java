@@ -3,6 +3,7 @@ package es.safareyes.fitzone.servicios;
 import es.safareyes.fitzone.conversores.AccesoMapper;
 import es.safareyes.fitzone.dto.response.AccesoResponseDto;
 import es.safareyes.fitzone.dto.response.AforoResponseDto;
+import es.safareyes.fitzone.dto.response.ResultadoIntegracion;
 import es.safareyes.fitzone.exception.RecursoNoEncontradoException;
 import es.safareyes.fitzone.exception.ReglaNegocioException;
 import es.safareyes.fitzone.modelos.Acceso;
@@ -29,6 +30,7 @@ public class AccesoService {
     private final ISocioRepository socioRepository;
     private final ICuotaRepository cuotaRepository;
     private final AccesoMapper accesoMapper;
+    private final BonificacionParkingService bonificacionParkingService;
 
     @Transactional
     public AccesoResponseDto registrarEntrada(String dni) {
@@ -71,7 +73,26 @@ public class AccesoService {
         }
 
         Acceso guardado = accesoRepository.save(acceso);
-        return accesoMapper.toDto(guardado, textoMotivo, guardado.getFechaHoraEntrada());
+
+        ResultadoIntegracion integracion = ResultadoIntegracion.noAplica(
+                "PARKCONTROL",
+                "El acceso no fue permitido"
+        );
+        if ("PERMITIDO".equals(guardado.getTipoResultado())) {
+            integracion = bonificacionParkingService.bonificar(socio, guardado.getId());
+        }
+
+        AccesoResponseDto dto = accesoMapper.toDto(guardado, textoMotivo, guardado.getFechaHoraEntrada());
+        return new AccesoResponseDto(
+                dto.id(),
+                dto.dni(),
+                dto.nombreSocio(),
+                dto.resultado(),
+                dto.codigoMotivo(),
+                dto.motivoDenegacion(),
+                dto.fechaHora(),
+                integracion
+        );
     }
 
     @Transactional

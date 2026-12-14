@@ -9,5 +9,7 @@ public record AccesoResponseDto(
         String resultado,
         Integer codigoMotivo,
         String motivoDenegacion,
-        LocalDateTime fechaHora
-) {}
+        LocalDateTime fechaHora,
+        ResultadoIntegracion integracion
+) {
+}

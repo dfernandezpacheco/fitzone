@@ -80,4 +80,14 @@ public interface ICuotaRepository extends JpaRepository<Cuota, Integer> {
     @Query("SELECT c FROM Cuota c JOIN FETCH c.socio s LEFT JOIN FETCH s.plan " +
             "WHERE c.mes = :mes AND c.anio = :anio AND UPPER(c.estado) = 'PENDIENTE'")
     List<Cuota> findPendientesByMesAndAnio(@Param("mes") Integer mes, @Param("anio") Integer anio);
+
+    @Query("""
+        SELECT COUNT(c) FROM Cuota c
+        WHERE c.socio.id = :socioId
+          AND c.estado = 'PENDIENTE'
+          AND (c.anio < :anioActual OR (c.anio = :anioActual AND c.mes < :mesActual))
+        """)
+    long contarCuotasVencidasPendientes(@Param("socioId") Integer socioId,
+                                        @Param("anioActual") int anioActual,
+                                        @Param("mesActual") int mesActual);
 }

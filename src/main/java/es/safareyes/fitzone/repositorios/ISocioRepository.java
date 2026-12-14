@@ -70,4 +70,6 @@ public interface ISocioRepository extends JpaRepository<Socio, Integer>, JpaSpec
     int desactivarSociosMorosos();
 
     boolean existsByEmailIgnoreCaseAndIdNot(String email, Integer id);
+
+    Optional<Socio> findByDniIgnoreCase(String dni);
 }
